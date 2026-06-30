@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dungeons of Everchange - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Metamorphous&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --ui-border: rgba(90, 135, 171, 0.4);
+            --ui-bg: rgba(15, 20, 35, 0.85);
+            --glow: #5a87ab;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050505;
+            font-family: 'Cinzel', serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .dungeon-bg {
+            position: absolute;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 30%, rgba(20, 30, 50, 0.4) 0%, rgba(0, 0, 0, 0.95) 70%),
+                linear-gradient(to bottom, #111, #050505);
+            z-index: 1;
+        }
+
+        .pillar {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 15vw;
+            background: linear-gradient(90deg, #0a0a0a, #1a1a1a 20%, #2a2a2a 50%, #1a1a1a 80%, #0a0a0a);
+            border-left: 2px solid #000;
+            border-right: 2px solid #000;
+            z-index: 2;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        .pillar.left { left: 15vw; }
+        .pillar.right { right: 15vw; }
+
+        .stone-texture {
+            position: absolute;
+            inset: 0;
+            opacity: 0.15;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.1' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .torch-container {
+            position: absolute;
+            top: 40%;
+            width: 60px;
+            height: 100px;
+            transform: translateX(-50%);
+            z-index: 4;
+        }
+
+        .torch-container.left-torch { left: 15vw; }
+        .torch-container.right-torch { right: -15vw; } /* Relative to right pillar */
+
+        .flame-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 20px #ff6a00);
+        }
+
+        .flame {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 50% 0 50% 50%;
+            transform-origin: bottom center;
+        }
+
+        .flame.main {
+            width: 30px;
+            height: 45px;
+            background: radial-gradient(circle at bottom, #ffeb3b, #ff9800 60%, #f44336);
+            animation: flicker 0.12s infinite alternate;
+        }
+
+        .flame.inner {
+            width: 15px;
+            height: 25px;
+            background: radial-gradient(circle at bottom, #fff, #ffeb3b);
+            animation: flickerInner 0.15s infinite alternate;
+        }
+
+        .torch-base {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 30px;
+            background: linear-gradient(to right, #333, #666, #333);
+            border-top: 4px solid #111;
+        }
+
+        @keyframes flicker {
+            0% { transform: translateX(-50%) rotate(-2deg) scale(0.95); opacity: 0.9; }
+            100% { transform: translateX(-50%) rotate(2deg) scale(1.05); opacity: 1; }
+        }
+
+        @keyframes flickerInner {
+            0% { transform: translateX(-50%) scale(0.9); }
+            100% { transform: translateX(-50%) scale(1.1); }
+        }
+
+        .ui-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .game-logo {
+            font-family: 'Metamorphous', cursive;
+            font-size: 3.5rem;
+            color: #d1e5f0;
+            text-align: center;
+            text-shadow: 0 0 10px #5a87ab, 0 0 20px #5a87ab, 0 5px 15px #000;
+            margin-bottom: 2rem;
+            position: relative;
+            letter-spacing: 2px;
+        }
+
+        .game-logo::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(160,200,255,0.15) 0%, transparent 60%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .login-panel {
+            background: var(--ui-bg);
+            border: 1px solid var(--ui-border);
+            width: 360px;
+            padding: 30px 40px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.9), inset 0 0 20px rgba(90, 135, 171, 0.1);
+            backdrop-filter: blur(4px);
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-field {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #334455;
+            color: #a0c0d0;
+            padding: 12px 15px;
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            border-color: var(--glow);
+            box-shadow: 0 0 10px rgba(90, 135, 171, 0.3);
+            color: #fff;
+        }
+
+        .input-field::placeholder {
+            color: #556677;
+            text-align: center;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: linear-gradient(to bottom, #3a678b, #15324c);
+            border: 2px solid #5a87ab;
+            color: #fff;
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(to bottom, #4a779b, #1b3a56);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 0 15px rgba(90, 135, 171, 0.6);
+        }
+
+        .login-btn:active {
+            transform: translateY(2px);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Culprit Alert Theme */
+        #alertOverlay {
+            background: rgba(20, 0, 0, 0.9);
+            box-shadow: inset 0 0 100px red;
+        }
+        .alert-text {
+            color: #ff3333;
+            font-size: 4rem;
+            font-weight: 900;
+            text-shadow: 0 0 20px red;
+            animation: pulse-shake 0.5s infinite;
+        }
+
+        @keyframes pulse-shake {
+            0% { transform: scale(1) translate(0, 0); }
+            25% { transform: scale(1.05) translate(5px, -5px); }
+            50% { transform: scale(1) translate(0, 5px); }
+            75% { transform: scale(1.05) translate(-5px, -5px); }
+            100% { transform: scale(1) translate(0, 0); }
+        }
+
+        /* Master (Game Master) Theme */
+        #masterOverlay {
+            background: #000;
+            font-family: 'Press Start 2P', cursive;
+        }
+        .grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(transparent 95%, #0f0 95%), linear-gradient(90deg, transparent 95%, #0f0 95%);
+            background-size: 50px 50px;
+            opacity: 0.3;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: gridMove 2s linear infinite;
+        }
+        @keyframes gridMove {
+            to { transform: perspective(500px) rotateX(60deg) translateY(0) translateZ(-200px); }
+        }
+        .master-text {
+            color: #0f0;
+            font-size: 3rem;
+            text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+            z-index: 2;
+            animation: glitch 1s infinite;
+        }
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+
+        /* Owner (Boss) Theme */
+        #ownerOverlay {
+            background: radial-gradient(circle, #2a0800 0%, #000 100%);
+        }
+        .boss-text {
+            color: #ffd700;
+            font-size: 5rem;
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            text-shadow: 0 0 20px #ffaa00, 0 5px 0 #885500, 0 15px 15px rgba(0,0,0,0.9);
+            transform: scale(0.5);
+            opacity: 0;
+            transition: all 2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #ownerOverlay.active .boss-text {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .confetti {
+            position: absolute;
+            width: 10px; height: 10px; background: gold;
+            animation: fall linear infinite;
+        }
+
+        /* Creater (God) Theme */
+        #createrOverlay {
+            background: radial-gradient(circle, #fff 0%, #87ceeb 100%);
+        }
+        .god-text {
+            color: #fff;
+            font-size: 4rem;
+            text-shadow: 0 0 30px #fff, 0 0 50px gold;
+            filter: drop-shadow(0 0 10px gold);
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 3s ease;
+        }
+        #createrOverlay.active .god-text {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div class="dungeon-bg"></div>
+    <div class="stone-texture"></div>
+
+    <div class="pillar left"></div>
+    <div class="pillar right"></div>
+
+    <!-- Left Torch -->
+    <div class="torch-container left-torch">
+        <div class="flame-wrapper">
+            <div class="flame main"></div>
+            <div class="flame inner"></div>
+        </div>
+        <div class="torch-base"></div>
+    </div>
+
+    <!-- Right Torch -->
+    <div class="torch-container right-torch" style="right: 15vw; left: auto; transform: translateX(50%);">
+        <div class="flame-wrapper">
+            <div class="flame main"></div>
+            <div class="flame inner"></div>
+        </div>
+        <div class="torch-base"></div>
+    </div>
+
+    <div class="ui-container">
+        
+        <div class="game-logo flex flex-col items-center">
+            <span>DUNGEONS</span>
+            <span class="text-3xl text-gray-400 mt-[-10px] relative z-10" style="font-family: 'Cinzel', serif;">of</span>
+            <span>EVERCHANGE</span>
+        </div>
+
+        <div class="login-panel flex flex-col">
+            <div class="text-center text-blue-300 text-sm tracking-widest mb-6 font-bold" style="color: #a0c0d0;">
+                Login Account
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="username" class="input-field" placeholder="Account Name" autocomplete="off">
+            </div>
+
+            <div class="input-group mb-4">
+                <input type="password" id="password" class="input-field" placeholder="Password">
+            </div>
+
+            <div class="flex items-center justify-center mb-6 mt-2">
+                <input type="checkbox" id="remember" class="w-4 h-4 mr-2 accent-[#5a87ab] bg-gray-800 border-gray-600">
+                <label for="remember" class="text-xs text-gray-400 cursor-pointer">Remember Account</label>
+            </div>
+
+            <!-- Only Login button is requested, NO BACK BUTTON -->
+            <button class="login-btn" onclick="attemptLogin()">Login</button>
+        </div>
+    </div>
+
+    <!-- Culprit Alert -->
+    <div id="alertOverlay" class="overlay">
+        <div class="alert-text text-center">
+            <div>YOU ARE CULPRIT</div>
+            <div class="text-2xl mt-4 text-white uppercase tracking-widest" style="font-family: 'Cinzel', serif;">Access Denied</div>
+        </div>
+    </div>
+
+    <!-- Master Theme -->
+    <div id="masterOverlay" class="overlay">
+        <div class="grid-bg"></div>
+        <div class="master-text text-center leading-relaxed">
+            [ SYSTEM OVERRIDE ]<br>
+            WELCOME,<br>GAME MASTER
+        </div>
+    </div>
+
+    <!-- Owner Theme -->
+    <div id="ownerOverlay" class="overlay">
+        <!-- Confetti generated via JS -->
+        <div class="boss-text text-center">
+            Welcome Boss
+        </div>
+    </div>
+
+    <!-- Creater Theme -->
+    <div id="createrOverlay" class="overlay">
+        <div class="god-text text-center tracking-widest">
+            BEHOLD<br>THE CREATOR HAS RETURNED
+        </div>
+    </div>
+
+    <script>
+        function createConfetti() {
+            const ownerOverlay = document.getElementById('ownerOverlay');
+            for(let i=0; i<50; i++) {
+                let conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                conf.style.opacity = Math.random();
+                ownerOverlay.appendChild(conf);
+            }
+        }
+
+        // Initialize particles for Boss theme
+        createConfetti();
+
+        function showOverlay(id) {
+            document.querySelectorAll('.overlay').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            // Auto hide after 5 seconds to allow reset
+            setTimeout(() => {
+                document.getElementById(id).classList.remove('active');
+            }, 5000);
+        }
+
+        function attemptLogin() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+
+            // Rule: Target password is "1313". Anything else triggers culprit animation immediately.
+            if (pass !== "1313") {
+                showOverlay('alertOverlay');
+                return;
+            }
+
+            // If password is correct, check username cases
+            if (user === "Master") {
+                showOverlay('masterOverlay');
+            } else if (user === "Owner") {
+                showOverlay('ownerOverlay');
+            } else if (user === "Creater") {
+                showOverlay('createrOverlay');
+            } else {
+                // "if any other name ... write and then its try to login show a alert sign with animation"
+                showOverlay('alertOverlay');
+            }
+        }
+
+        // Add Enter key listener for convenience
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Enter") {
+                attemptLogin();
+            }
+        });
+    </script>
+
+</body>
+</html>
